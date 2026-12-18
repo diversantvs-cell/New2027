@@ -1,0 +1,2457 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#08152e" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>З Новим роком!</title>
+    <meta
+      name="description"
+      content="Персоналізоване інтерактивне новорічне привітання з танцюючим персонажем та святковою музикою."
+    />
+    <meta property="og:title" content="З Новим роком!" />
+    <meta
+      property="og:description"
+      content="Персоналізоване інтерактивне новорічне привітання з танцюючим персонажем та святковою музикою."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --sky-top: #061124;
+        --sky-mid: #0c2144;
+        --sky-low: #143262;
+        --ivory: #fff8ea;
+        --gold: #f5c85b;
+        --gold-bright: #ffe18f;
+        --crimson: #c92534;
+        --crimson-deep: #961622;
+        --crimson-bright: #e03746;
+        --surface: rgba(8, 22, 46, 0.72);
+        --surface-strong: rgba(12, 30, 62, 0.88);
+        --border: rgba(255, 245, 220, 0.16);
+        --border-strong: rgba(245, 200, 91, 0.48);
+        --text-muted: rgba(240, 244, 252, 0.76);
+        --safe-top: env(safe-area-inset-top, 0px);
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --safe-left: env(safe-area-inset-left, 0px);
+        --safe-right: env(safe-area-inset-right, 0px);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+        background: var(--sky-top);
+        color: var(--ivory);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        touch-action: manipulation;
+        padding: 0;
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--gold-bright);
+        outline-offset: 2px;
+      }
+
+      /* Background FX canvas spans full viewport */
+      #stage-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      /* App layout shell */
+      .app {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100dvh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding:
+          calc(var(--safe-top) + 28px)
+          calc(var(--safe-right) + 16px)
+          calc(var(--safe-bottom) + 14px)
+          calc(var(--safe-left) + 16px);
+      }
+
+      /* Greeting header */
+      .greeting {
+        text-align: center;
+        max-width: 760px;
+        width: 100%;
+        padding: 0 8px;
+        margin-top: clamp(2px, 1.5dvh, 18px);
+        z-index: 3;
+      }
+
+      .greeting-title {
+        margin: 0;
+        font-family: "Georgia", "Palatino Linotype", "Times New Roman", serif;
+        font-weight: 700;
+        font-size: clamp(1.85rem, 6.2vw, 3.35rem);
+        line-height: 1.08;
+        letter-spacing: -0.015em;
+        color: var(--ivory);
+        text-wrap: balance;
+        text-shadow:
+          0 2px 18px rgba(0, 0, 0, 0.52),
+          0 0 28px rgba(245, 200, 91, 0.22);
+        transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), text-shadow 260ms ease;
+      }
+
+      body.is-playing .greeting-title {
+        color: #fffaf0;
+        text-shadow:
+          0 3px 22px rgba(0, 0, 0, 0.58),
+          0 0 36px rgba(245, 200, 91, 0.42);
+      }
+
+      .greeting-sub {
+        margin: 6px 0 0;
+        font-size: clamp(0.84rem, 2.6vw, 0.98rem);
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        color: rgba(245, 224, 178, 0.86);
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+      }
+
+      /* Character stage */
+      .stage {
+        position: relative;
+        flex: 1 1 auto;
+        width: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        min-height: 0;
+        padding-bottom: clamp(4px, 1.4dvh, 14px);
+      }
+
+      .dancer-wrap {
+        position: relative;
+        width: min(74vw, 44dvh, 330px);
+        aspect-ratio: 320 / 400;
+        max-height: 100%;
+        transform-origin: 50% 92%;
+        will-change: transform;
+      }
+
+      @media (min-height: 760px) {
+        .dancer-wrap {
+          width: min(76vw, 48dvh, 355px);
+        }
+      }
+
+      @media (max-height: 610px) {
+        .app {
+          padding-top: calc(var(--safe-top) + 18px);
+          padding-bottom: calc(var(--safe-bottom) + 8px);
+        }
+        .dancer-wrap {
+          width: min(56vw, 44dvh, 250px);
+        }
+      }
+
+      /* Ground shadow under dancer boots */
+      .ground-shadow {
+        position: absolute;
+        left: 50%;
+        bottom: 2.2%;
+        width: 58%;
+        height: 6.2%;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(4, 12, 28, 0.62) 0%,
+          rgba(4, 12, 28, 0.28) 55%,
+          rgba(4, 12, 28, 0) 100%
+        );
+        will-change: transform, opacity;
+        pointer-events: none;
+      }
+
+      .dancer-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        display: block;
+      }
+
+      /* HTML Portrait Head Overlay synchronized with SVG head rig */
+      .head-rig {
+        position: absolute;
+        left: 50%;
+        top: 8.8%;
+        width: 34.4%;
+        aspect-ratio: 1 / 1;
+        margin-left: -17.2%;
+        transform-origin: 50% 92%;
+        will-change: transform;
+        z-index: 4;
+      }
+
+      .head-photo-btn {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        padding: 0;
+        display: block;
+        border: 3px solid #f9f3e6;
+        box-shadow:
+          0 6px 18px rgba(0, 0, 0, 0.36),
+          inset 0 0 0 2px rgba(201, 37, 52, 0.28);
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 34%, #fce4cf 0%, #efc4a4 70%, #e0ab89 100%);
+        transition: box-shadow 180ms ease;
+      }
+
+      .head-photo-btn:active {
+        transform: scale(0.97);
+      }
+
+      body.is-playing .head-photo-btn {
+        box-shadow:
+          0 8px 24px rgba(0, 0, 0, 0.4),
+          0 0 24px rgba(245, 200, 91, 0.32),
+          inset 0 0 0 2px rgba(245, 200, 91, 0.45);
+      }
+
+      .head-photo {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+        object-position: top center;
+      }
+
+      .head-photo[hidden],
+      .santa-fallback[hidden] {
+        display: none;
+      }
+
+      .santa-fallback {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Santa hat sitting over the top of the circle portrait */
+      .santa-hat {
+        position: absolute;
+        left: 50%;
+        top: -51%;
+        width: 138%;
+        margin-left: -69%;
+        pointer-events: none;
+        transform-origin: 50% 82%;
+        will-change: transform;
+        filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.36));
+      }
+
+      /* Idle primary launch area */
+      .launch-panel {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        z-index: 4;
+        padding-bottom: 2px;
+      }
+
+      .launch-panel[hidden] {
+        display: none;
+      }
+
+      .start-btn {
+        position: relative;
+        width: min(88vw, 310px);
+        min-height: 58px;
+        padding: 14px 32px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #ef3f4e 0%, #c82130 58%, #9f1522 100%);
+        color: #fff9ed;
+        font-weight: 800;
+        font-size: clamp(1.05rem, 3.6vw, 1.2rem);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow:
+          0 12px 28px rgba(159, 21, 34, 0.5),
+          0 0 0 2px rgba(255, 225, 143, 0.65),
+          inset 0 2px 0 rgba(255, 255, 255, 0.35);
+        transition:
+          transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 180ms ease;
+      }
+
+      .start-btn:hover {
+        box-shadow:
+          0 14px 34px rgba(201, 37, 52, 0.62),
+          0 0 0 2px rgba(255, 225, 143, 0.88),
+          inset 0 2px 0 rgba(255, 255, 255, 0.42);
+      }
+
+      .start-btn:active {
+        transform: scale(0.96);
+      }
+
+      .start-btn svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+
+      .idle-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgba(255, 246, 224, 0.9);
+        background: rgba(10, 26, 56, 0.52);
+        border: 1px solid rgba(255, 245, 220, 0.22);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+        white-space: nowrap;
+      }
+
+      .idle-secondary:hover {
+        background: rgba(18, 40, 82, 0.72);
+        border-color: rgba(245, 200, 91, 0.45);
+      }
+
+      .idle-secondary:active {
+        transform: scale(0.97);
+      }
+
+      .idle-secondary svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      /* Active compact bottom control dock */
+      .dock {
+        width: 100%;
+        max-width: 490px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 12px 32px rgba(2, 8, 22, 0.46);
+        z-index: 4;
+      }
+
+      .dock[hidden] {
+        display: none;
+      }
+
+      /* Segmented 3-style dance switcher */
+      .dance-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        background: rgba(4, 12, 28, 0.46);
+        border-radius: 14px;
+        padding: 3px;
+      }
+
+      .dance-tab {
+        min-height: 44px;
+        padding: 6px 8px;
+        border-radius: 11px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition:
+          background-color 160ms ease,
+          color 160ms ease,
+          box-shadow 160ms ease,
+          transform 130ms ease;
+      }
+
+      .dance-tab:active {
+        transform: scale(0.97);
+      }
+
+      .dance-tab[aria-pressed="true"] {
+        background: linear-gradient(180deg, #f8d474 0%, #e7b542 100%);
+        color: #1a1204;
+        font-weight: 700;
+        box-shadow: 0 4px 12px rgba(231, 181, 66, 0.34);
+      }
+
+      /* Compact playback actions row */
+      .dock-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .action-primary {
+        flex: 1 1 auto;
+        min-height: 44px;
+        padding: 8px 14px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #e03746 0%, #b51d2b 100%);
+        color: #fff9ed;
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        transition: transform 130ms ease, filter 150ms ease;
+      }
+
+      .action-primary:active {
+        transform: scale(0.97);
+      }
+
+      .action-secondary {
+        flex: 0 0 auto;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 8px 11px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: var(--ivory);
+        font-size: 0.84rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+        transition: background-color 150ms ease, transform 130ms ease;
+      }
+
+      .action-secondary:hover {
+        background: rgba(255, 255, 255, 0.15);
+      }
+
+      .action-secondary:active {
+        transform: scale(0.96);
+      }
+
+      .action-secondary[aria-pressed="true"] {
+        border-color: var(--border-strong);
+        color: var(--gold-bright);
+      }
+
+      .action-primary svg,
+      .action-secondary svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      /* Subtle floating toast for feedback (photo updated / track switched) */
+      .toast {
+        position: fixed;
+        top: calc(var(--safe-top) + 12px);
+        left: 50%;
+        transform: translate(-50%, -14px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 20;
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: rgba(8, 22, 46, 0.92);
+        border: 1px solid var(--border-strong);
+        color: var(--ivory);
+        font-size: 0.84rem;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+        transition: opacity 200ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      /* Hidden native file input */
+      #photo-input {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* Subtle pulsing ring around start button before launch */
+      @keyframes startPulse {
+        0%,
+        100% {
+          box-shadow:
+            0 12px 28px rgba(159, 21, 34, 0.5),
+            0 0 0 2px rgba(255, 225, 143, 0.65),
+            0 0 0 0 rgba(255, 225, 143, 0.35),
+            inset 0 2px 0 rgba(255, 255, 255, 0.35);
+        }
+        50% {
+          box-shadow:
+            0 14px 34px rgba(201, 37, 52, 0.62),
+            0 0 0 2px rgba(255, 225, 143, 0.88),
+            0 0 0 11px rgba(255, 225, 143, 0),
+            inset 0 2px 0 rgba(255, 255, 255, 0.42);
+        }
+      }
+
+      .start-btn {
+        animation: startPulse 2.4s ease-in-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .start-btn {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage-canvas" aria-hidden="true"></canvas>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <input
+      id="photo-input"
+      type="file"
+      accept="image/*"
+      aria-label="Завантажити фото"
+    />
+
+    <audio id="bg-audio" preload="auto" playsinline webkit-playsinline loop></audio>
+
+    <main class="app">
+      <header class="greeting">
+        <h1 id="greeting-title" class="greeting-title">З Новим роком!</h1>
+        <p id="greeting-sub" class="greeting-sub">Натисни кнопку та вмикай настрій</p>
+      </header>
+
+      <section class="stage" aria-label="Танцюючий персонаж">
+        <div id="dancer-wrap" class="dancer-wrap">
+          <div id="ground-shadow" class="ground-shadow"></div>
+
+          <!-- Articulated 2D Santa-Suited Character Rig -->
+          <svg
+            id="dancer-svg"
+            class="dancer-svg"
+            viewBox="0 0 320 400"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="suitGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#a81825" />
+                <stop offset="38%" stop-color="#df3140" />
+                <stop offset="72%" stop-color="#c92534" />
+                <stop offset="100%" stop-color="#8c121d" />
+              </linearGradient>
+              <linearGradient id="suitDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b91f2e" />
+                <stop offset="100%" stop-color="#7c101a" />
+              </linearGradient>
+              <linearGradient id="furGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fffdf8" />
+                <stop offset="100%" stop-color="#e9e0cf" />
+              </linearGradient>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe799" />
+                <stop offset="50%" stop-color="#e6b032" />
+                <stop offset="100%" stop-color="#b98114" />
+              </linearGradient>
+              <linearGradient id="bootGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#353d4e" />
+                <stop offset="55%" stop-color="#1b202b" />
+                <stop offset="100%" stop-color="#0d1017" />
+              </linearGradient>
+              <linearGradient id="scarfGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe28b" />
+                <stop offset="100%" stop-color="#d99a26" />
+              </linearGradient>
+            </defs>
+
+            <!-- Whole-body bounce container -->
+            <g id="rig-body">
+              <!-- Fluttering scarf tail behind body -->
+              <g id="rig-scarf-tail" transform="translate(182, 152)">
+                <path
+                  d="M0 0 C18 8, 22 44, 16 74 L-4 72 C-2 46, -6 16, -12 4 Z"
+                  fill="url(#scarfGrad)"
+                />
+                <rect x="-2" y="64" width="18" height="4" rx="2" fill="#a81825" />
+                <line x1="-1" y1="72" x2="-2" y2="82" stroke="#f5c85b" stroke-width="2.6" stroke-linecap="round" />
+                <line x1="5" y1="73" x2="5" y2="84" stroke="#f5c85b" stroke-width="2.6" stroke-linecap="round" />
+                <line x1="11" y1="73" x2="12" y2="82" stroke="#f5c85b" stroke-width="2.6" stroke-linecap="round" />
+              </g>
+
+              <!-- LEFT LEG (viewer left) -->
+              <g id="rig-leg-l" transform="translate(136, 266)">
+                <!-- Thigh -->
+                <rect x="-19" y="-8" width="38" height="66" rx="19" fill="url(#suitDark)" />
+                <!-- Shin + Boot -->
+                <g id="rig-shin-l" transform="translate(0, 50)">
+                  <rect x="-17" y="-8" width="34" height="58" rx="15" fill="url(#suitDark)" />
+                  <!-- Fur cuff -->
+                  <rect x="-20" y="34" width="40" height="16" rx="8" fill="url(#furGrad)" />
+                  <!-- Boot -->
+                  <g transform="translate(0, 44)">
+                    <path
+                      d="M-16 0 L16 0 L18 22 C18 26, 28 28, 30 33 C31 37, 26 40, 18 40 L-16 40 C-21 40, -22 35, -20 26 Z"
+                      fill="url(#bootGrad)"
+                      transform="scale(-1, 1)"
+                    />
+                    <rect x="-27" y="36" width="46" height="6" rx="3" fill="#090c12" />
+                    <ellipse cx="-14" cy="24" rx="5" ry="2.2" fill="rgba(255,255,255,0.22)" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- RIGHT LEG (viewer right) -->
+              <g id="rig-leg-r" transform="translate(184, 266)">
+                <rect x="-19" y="-8" width="38" height="66" rx="19" fill="url(#suitDark)" />
+                <g id="rig-shin-r" transform="translate(0, 50)">
+                  <rect x="-17" y="-8" width="34" height="58" rx="15" fill="url(#suitDark)" />
+                  <rect x="-20" y="34" width="40" height="16" rx="8" fill="url(#furGrad)" />
+                  <g transform="translate(0, 44)">
+                    <path
+                      d="M-16 0 L16 0 L18 22 C18 26, 28 28, 30 33 C31 37, 26 40, 18 40 L-16 40 C-21 40, -22 35, -20 26 Z"
+                      fill="url(#bootGrad)"
+                    />
+                    <rect x="-19" y="36" width="46" height="6" rx="3" fill="#090c12" />
+                    <ellipse cx="14" cy="24" rx="5" ry="2.2" fill="rgba(255,255,255,0.22)" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- TORSO -->
+              <g id="rig-torso" transform="translate(160, 260)">
+                <!-- Coat body -->
+                <path
+                  d="M-50 -106 C-52 -118, -32 -124, 0 -124 C32 -124, 52 -118, 50 -106 L64 -4 C65 10, 52 16, 0 16 C-52 16, -65 10, -64 -4 Z"
+                  fill="url(#suitGrad)"
+                />
+                <!-- Central vertical fur strip -->
+                <rect x="-11" y="-118" width="22" height="130" rx="11" fill="url(#furGrad)" />
+                <!-- Coat bottom fluffy trim -->
+                <path
+                  d="M-68 -6 C-68 -16, -56 -20, -40 -18 C-16 -14, 16 -14, 40 -18 C56 -20, 68 -16, 68 -6 C68 12, 46 20, 0 20 C-46 20, -68 12, -68 -6 Z"
+                  fill="url(#furGrad)"
+                />
+                <!-- Belt -->
+                <path
+                  d="M-58 -46 C-28 -40, 28 -40, 58 -46 L60 -24 C28 -18, -28 -18, -60 -24 Z"
+                  fill="#1e2432"
+                />
+                <!-- Golden belt buckle -->
+                <rect x="-21" y="-48" width="42" height="30" rx="7" fill="url(#goldGrad)" />
+                <rect x="-11" y="-39" width="22" height="12" rx="3" fill="#1e2432" />
+                <rect x="-14" y="-35" width="11" height="4" rx="2" fill="#ffe799" />
+                <!-- Subtle coat highlight buttons -->
+                <circle cx="0" cy="-86" r="4.5" fill="#1e2432" />
+                <circle cx="0" cy="-64" r="4.5" fill="#1e2432" />
+                <!-- Cozy fur collar / scarf neck -->
+                <path
+                  d="M-40 -122 C-24 -110, 24 -110, 40 -122 C44 -108, 36 -96, 0 -94 C-36 -96, -44 -108, -40 -122 Z"
+                  fill="url(#furGrad)"
+                />
+                <path
+                  d="M-36 -112 C-16 -102, 16 -102, 36 -112 C38 -102, 30 -94, 0 -92 C-30 -94, -38 -102, -36 -112 Z"
+                  fill="url(#scarfGrad)"
+                />
+              </g>
+
+              <!-- LEFT ARM (viewer left) -->
+              <g id="rig-arm-l" transform="translate(108, 162)">
+                <rect x="-16" y="-14" width="32" height="66" rx="16" fill="url(#suitGrad)" />
+                <g id="rig-forearm-l" transform="translate(0, 46)">
+                  <rect x="-14" y="-10" width="28" height="54" rx="14" fill="url(#suitGrad)" />
+                  <!-- Fur cuff -->
+                  <rect x="-18" y="34" width="36" height="15" rx="7.5" fill="url(#furGrad)" />
+                  <!-- Mitten -->
+                  <g transform="translate(0, 52)">
+                    <ellipse cx="0" cy="4" rx="14" ry="15" fill="#1f2738" />
+                    <ellipse cx="11" cy="-2" rx="6" ry="9" transform="rotate(28 11 -2)" fill="#2a3347" />
+                    <ellipse cx="-4" cy="-1" rx="4" ry="6" fill="rgba(255,255,255,0.14)" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- RIGHT ARM (viewer right) -->
+              <g id="rig-arm-r" transform="translate(212, 162)">
+                <rect x="-16" y="-14" width="32" height="66" rx="16" fill="url(#suitGrad)" />
+                <g id="rig-forearm-r" transform="translate(0, 46)">
+                  <rect x="-14" y="-10" width="28" height="54" rx="14" fill="url(#suitGrad)" />
+                  <rect x="-18" y="34" width="36" height="15" rx="7.5" fill="url(#furGrad)" />
+                  <g transform="translate(0, 52)">
+                    <ellipse cx="0" cy="4" rx="14" ry="15" fill="#1f2738" />
+                    <ellipse cx="-11" cy="-2" rx="6" ry="9" transform="rotate(-28 -11 -2)" fill="#2a3347" />
+                    <ellipse cx="4" cy="-1" rx="4" ry="6" fill="rgba(255,255,255,0.14)" />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </svg>
+
+          <!-- Friend's photo / Santa fallback head overlay with swaying Santa hat -->
+          <div id="head-rig" class="head-rig">
+            <button
+              id="head-photo-btn"
+              class="head-photo-btn"
+              type="button"
+              aria-label="Змінити фото персонажа"
+              title="Натисни, щоб завантажити своє фото"
+            >
+              <img
+                id="user-photo"
+                class="head-photo"
+                alt="Новорічний портрет"
+                hidden
+              />
+              <!-- Crisp illustrated Santa avatar fallback -->
+              <svg
+                id="santa-fallback"
+                class="santa-fallback"
+                viewBox="0 0 120 120"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <defs>
+                  <radialGradient id="skinGrad" cx="50%" cy="38%" r="58%">
+                    <stop offset="0%" stop-color="#ffe8d4" />
+                    <stop offset="100%" stop-color="#f0bd98" />
+                  </radialGradient>
+                </defs>
+                <!-- Warm rosy face background -->
+                <rect width="120" height="120" fill="url(#skinGrad)" />
+                <!-- Fluffy beard -->
+                <path
+                  d="M12 62 C10 92, 32 114, 60 114 C88 114, 110 92, 108 62 C100 66, 94 74, 84 74 C76 74, 70 70, 60 70 C50 70, 44 74, 36 74 C26 74, 20 66, 12 62 Z"
+                  fill="#fbf8f1"
+                />
+                <path
+                  d="M24 88 C36 108, 84 108, 96 88 C86 112, 34 112, 24 88 Z"
+                  fill="#e6dfd1"
+                />
+                <!-- Rosy cheeks -->
+                <ellipse cx="32" cy="58" rx="10" ry="6.5" fill="#f08282" opacity="0.52" />
+                <ellipse cx="88" cy="58" rx="10" ry="6.5" fill="#f08282" opacity="0.52" />
+                <!-- Twinkling eyebrows -->
+                <path d="M31 40 Q41 34 50 40" stroke="#fffdf8" stroke-width="5" stroke-linecap="round" fill="none" />
+                <path d="M70 40 Q79 34 89 40" stroke="#fffdf8" stroke-width="5" stroke-linecap="round" fill="none" />
+                <!-- Friendly eyes -->
+                <circle cx="42" cy="49" r="5" fill="#232938" />
+                <circle cx="78" cy="49" r="5" fill="#232938" />
+                <circle cx="43.8" cy="47.2" r="1.7" fill="#fff" />
+                <circle cx="79.8" cy="47.2" r="1.7" fill="#fff" />
+                <!-- Warm button nose -->
+                <ellipse cx="60" cy="59" rx="9" ry="7" fill="#e6927c" />
+                <ellipse cx="57" cy="56.5" rx="3" ry="1.8" fill="#ffd9cc" opacity="0.7" />
+                <!-- Mustache -->
+                <path
+                  d="M60 66 C48 61, 30 66, 26 78 C36 80, 49 77, 60 72 C71 77, 84 80, 94 78 C90 66, 72 61, 60 66 Z"
+                  fill="#ffffff"
+                  stroke="#e3dbcd"
+                  stroke-width="1"
+                />
+                <!-- Joyful smile -->
+                <path
+                  d="M49 77 Q60 88 71 77"
+                  stroke="#b5333d"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                  fill="none"
+                />
+              </svg>
+            </button>
+
+            <!-- Santa hat SVG overlay -->
+            <svg
+              id="santa-hat"
+              class="santa-hat"
+              viewBox="0 0 180 120"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="hatRed" x1="0.2" y1="0" x2="0.8" y2="1">
+                  <stop offset="0%" stop-color="#f03d4d" />
+                  <stop offset="55%" stop-color="#c92232" />
+                  <stop offset="100%" stop-color="#8c121e" />
+                </linearGradient>
+                <linearGradient id="hatFur" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#e5dccb" />
+                </linearGradient>
+              </defs>
+              <!-- Hat cone -->
+              <path
+                d="M28 84 C34 32, 74 6, 114 22 C134 30, 148 48, 156 62 C142 54, 126 52, 114 58 C124 68, 134 78, 144 84 Z"
+                fill="url(#hatRed)"
+              />
+              <!-- Subtle velvety highlight -->
+              <path
+                d="M44 74 C52 38, 78 18, 108 26"
+                stroke="rgba(255,255,255,0.28)"
+                stroke-width="7"
+                stroke-linecap="round"
+              />
+              <!-- Fluffy brim -->
+              <path
+                d="M22 86 C22 72, 38 66, 56 69 C76 64, 104 64, 124 69 C142 66, 158 72, 158 86 C158 100, 142 106, 122 103 C102 108, 78 108, 58 103 C38 106, 22 100, 22 86 Z"
+                fill="url(#hatFur)"
+              />
+              <!-- Bouncing pom-pom group -->
+              <g id="hat-pom" transform="translate(157, 65)">
+                <circle cx="0" cy="0" r="15" fill="url(#hatFur)" />
+                <circle cx="-4" cy="-5" r="5" fill="#ffffff" opacity="0.85" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Idle Launch Controls -->
+      <div id="launch-panel" class="launch-panel">
+        <button id="start-btn" class="start-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.9-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+          </svg>
+          <span>ЗАПУСТИТИ</span>
+        </button>
+
+        <button id="upload-idle-btn" class="idle-secondary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>Завантажити своє фото</span>
+        </button>
+      </div>
+
+      <!-- Active Party Compact Control Dock -->
+      <footer id="dock" class="dock" hidden aria-label="Керування привітанням">
+        <div class="dance-tabs" role="group" aria-label="Стиль танцю">
+          <button class="dance-tab" type="button" data-style="disco" aria-pressed="true">Диско</button>
+          <button class="dance-tab" type="button" data-style="hopak" aria-pressed="false">Гопак</button>
+          <button class="dance-tab" type="button" data-style="twist" aria-pressed="false">Твіст</button>
+        </div>
+
+        <div class="dock-actions">
+          <button id="toggle-play-btn" class="action-primary" type="button" aria-label="Пауза">
+            <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4.5" height="16" rx="1.4" />
+              <rect x="13.5" y="4" width="4.5" height="16" rx="1.4" />
+            </svg>
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" hidden aria-hidden="true">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.9-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+            </svg>
+            <span id="toggle-play-label">Пауза</span>
+          </button>
+
+          <button id="replay-btn" class="action-secondary" type="button" aria-label="Ще раз">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>Ще раз</span>
+          </button>
+
+          <button id="track-btn" class="action-secondary" type="button" aria-label="Змінити мелодію" title="Змінити мелодію">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+            <span id="track-num">1</span>
+          </button>
+
+          <button id="mute-btn" class="action-secondary" type="button" aria-label="Вимкнути звук" aria-pressed="false" title="Звук">
+            <svg id="icon-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="icon-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+
+          <button id="upload-dock-btn" class="action-secondary" type="button" aria-label="Завантажити фото" title="Завантажити фото">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ============================================================
+        // 1. Personalization from URL parameters
+        // ============================================================
+        const params = new URLSearchParams(window.location.search);
+        const rawPhoto = (params.get("p") || "").trim();
+        const rawName = (params.get("name") || "").trim().slice(0, 40);
+        const rawTrack = (params.get("m") || "1").trim();
+
+        const prefersReducedMotion =
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // DOM references
+        const greetingTitle = document.getElementById("greeting-title");
+        const greetingSub = document.getElementById("greeting-sub");
+        const launchPanel = document.getElementById("launch-panel");
+        const startBtn = document.getElementById("start-btn");
+        const uploadIdleBtn = document.getElementById("upload-idle-btn");
+        const uploadDockBtn = document.getElementById("upload-dock-btn");
+        const headPhotoBtn = document.getElementById("head-photo-btn");
+        const userPhoto = document.getElementById("user-photo");
+        const santaFallback = document.getElementById("santa-fallback");
+        const photoInput = document.getElementById("photo-input");
+        const dock = document.getElementById("dock");
+        const togglePlayBtn = document.getElementById("toggle-play-btn");
+        const togglePlayLabel = document.getElementById("toggle-play-label");
+        const iconPause = document.getElementById("icon-pause");
+        const iconPlay = document.getElementById("icon-play");
+        const replayBtn = document.getElementById("replay-btn");
+        const trackBtn = document.getElementById("track-btn");
+        const trackNumEl = document.getElementById("track-num");
+        const muteBtn = document.getElementById("mute-btn");
+        const iconVolOn = document.getElementById("icon-vol-on");
+        const iconVolOff = document.getElementById("icon-vol-off");
+        const danceTabButtons = Array.from(document.querySelectorAll(".dance-tab"));
+        const toastEl = document.getElementById("toast");
+        const bgAudio = document.getElementById("bg-audio");
+
+        // Dancer SVG rig nodes
+        const rigBody = document.getElementById("rig-body");
+        const rigTorso = document.getElementById("rig-torso");
+        const rigArmL = document.getElementById("rig-arm-l");
+        const rigForearmL = document.getElementById("rig-forearm-l");
+        const rigArmR = document.getElementById("rig-arm-r");
+        const rigForearmR = document.getElementById("rig-forearm-r");
+        const rigLegL = document.getElementById("rig-leg-l");
+        const rigShinL = document.getElementById("rig-shin-l");
+        const rigLegR = document.getElementById("rig-leg-r");
+        const rigShinR = document.getElementById("rig-shin-r");
+        const rigScarfTail = document.getElementById("rig-scarf-tail");
+        const headRig = document.getElementById("head-rig");
+        const santaHat = document.getElementById("santa-hat");
+        const hatPom = document.getElementById("hat-pom");
+        const groundShadow = document.getElementById("ground-shadow");
+
+        // Greeting personalization (strictly textContent to avoid XSS)
+        const baseGreeting = rawName ? "З Новим роком, " + rawName + "!" : "З Новим роком!";
+        greetingTitle.textContent = baseGreeting;
+        document.title = baseGreeting;
+        const ogTitle = document.querySelector('meta[property="og:title"]');
+        if (ogTitle) ogTitle.setAttribute("content", baseGreeting);
+
+        // Toast helper
+        let toastTimer = null;
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("is-visible");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastEl.classList.remove("is-visible");
+          }, 2200);
+        }
+
+        // Photo management
+        let currentObjectUrl = null;
+
+        function setPhotoSrc(src, isUserUpload) {
+          userPhoto.onload = function () {
+            userPhoto.hidden = false;
+            santaFallback.hidden = true;
+            if (isUserUpload) {
+              uploadIdleBtn.querySelector("span").textContent = "Інше фото";
+              showToast("Фото оновлено!");
+            }
+          };
+          userPhoto.onerror = function () {
+            userPhoto.hidden = true;
+            santaFallback.hidden = false;
+          };
+          userPhoto.src = src;
+        }
+
+        function sanitizePhotoSlug(slug) {
+          const cleaned = slug.replace(/[^a-zA-Z0-9._-]/g, "");
+          if (!cleaned || cleaned.includes("..")) return "";
+          if (/\.(jpg|jpeg|png|webp|gif)$/i.test(cleaned)) {
+            return cleaned;
+          }
+          return cleaned + ".jpg";
+        }
+
+        if (rawPhoto) {
+          const fileName = sanitizePhotoSlug(rawPhoto);
+          if (fileName) {
+            setPhotoSrc("photos/" + fileName, false);
+          }
+        }
+
+        function triggerPhotoPicker() {
+          photoInput.value = "";
+          photoInput.click();
+        }
+
+        photoInput.addEventListener("change", function (event) {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          if (currentObjectUrl) {
+            URL.revokeObjectURL(currentObjectUrl);
+          }
+          currentObjectUrl = URL.createObjectURL(file);
+          setPhotoSrc(currentObjectUrl, true);
+          burstConfetti(window.innerWidth * 0.5, window.innerHeight * 0.36, 26);
+        });
+
+        uploadIdleBtn.addEventListener("click", triggerPhotoPicker);
+        uploadDockBtn.addEventListener("click", triggerPhotoPicker);
+        headPhotoBtn.addEventListener("click", triggerPhotoPicker);
+
+        // ============================================================
+        // 2. Audio Engine (MP3 + Web Audio API festive synthesizer)
+        // ============================================================
+        const parsedTrack = parseInt(rawTrack, 10);
+        let currentTrack =
+          parsedTrack >= 1 && parsedTrack <= 3 ? parsedTrack : 1;
+        trackNumEl.textContent = String(currentTrack);
+
+        const TRACK_NAMES = {
+          1: "Джингл Белс",
+          2: "Щасливого Різдва",
+          3: "Щедрик",
+        };
+
+        // Track probe cache: avoids SPA HTML 200 false positives on Vite/static hosts
+        const mp3Status = {
+          url: null,
+          checked: false,
+          available: false,
+        };
+
+        function getCandidateMp3(trackNum) {
+          if (trackNum === 1) return "music.mp3";
+          return "music" + trackNum + ".mp3";
+        }
+
+        async function probeMp3(trackNum) {
+          const url = getCandidateMp3(trackNum);
+          try {
+            const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+            const ct = (res.headers.get("content-type") || "").toLowerCase();
+            if (res.ok && (ct.startsWith("audio/") || ct.includes("mpeg") || ct.includes("mp3") || ct.includes("octet-stream"))) {
+              mp3Status.url = url;
+              mp3Status.available = true;
+              bgAudio.src = url;
+              bgAudio.load();
+            } else {
+              mp3Status.url = null;
+              mp3Status.available = false;
+            }
+          } catch (_e) {
+            mp3Status.url = null;
+            mp3Status.available = false;
+          }
+          mp3Status.checked = true;
+        }
+
+        // Pre-probe silently on page load so tap handler stays synchronous for iOS Safari
+        probeMp3(currentTrack);
+
+        // Musical note frequencies (MIDI to Hz)
+        function midiToHz(midi) {
+          return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        // 3 catchy looping holiday tracks in beat-unit steps (1 step = 1/8 note or 1/2 beat)
+        // [midiNote (0=rest), durationInBeats]
+        const MELODIES = {
+          // Track 1: Jingle Bells (F major, 128 BPM)
+          1: {
+            bpm: 128,
+            beatsPerBar: 4,
+            melody: [
+              // Jingle bells, jingle bells
+              [69, 0.5], [69, 0.5], [69, 1],
+              [69, 0.5], [69, 0.5], [69, 1],
+              // jingle all the way
+              [69, 0.5], [72, 0.5], [65, 0.75], [67, 0.25], [69, 2],
+              // Oh what fun it is to ride
+              [70, 0.5], [70, 0.5], [70, 0.75], [70, 0.25],
+              [70, 0.5], [69, 0.5], [69, 0.5], [69, 0.25], [69, 0.25],
+              // in a one horse open sleigh
+              [69, 0.5], [67, 0.5], [67, 0.5], [69, 0.5], [67, 1], [72, 1],
+              // Jingle bells, jingle bells
+              [69, 0.5], [69, 0.5], [69, 1],
+              [69, 0.5], [69, 0.5], [69, 1],
+              // jingle all the way
+              [69, 0.5], [72, 0.5], [65, 0.75], [67, 0.25], [69, 2],
+              // Oh what fun it is to ride
+              [70, 0.5], [70, 0.5], [70, 0.75], [70, 0.25],
+              [70, 0.5], [69, 0.5], [69, 0.5], [69, 0.25], [69, 0.25],
+              // in a one horse open sleigh!
+              [72, 0.5], [72, 0.5], [70, 0.5], [67, 0.5], [65, 2],
+            ],
+            bass: [
+              // 8 bars * 4 beats
+              [53, 1], [48, 1], [53, 1], [48, 1],
+              [53, 1], [48, 1], [53, 1], [50, 1],
+              [58, 1], [53, 1], [53, 1], [48, 1],
+              [55, 1], [48, 1], [48, 1], [52, 1],
+              [53, 1], [48, 1], [53, 1], [48, 1],
+              [53, 1], [48, 1], [53, 1], [50, 1],
+              [58, 1], [53, 1], [53, 1], [48, 1],
+              [48, 1], [55, 1], [53, 1], [48, 1],
+            ],
+            chords: [
+              [[60, 65, 69], 4],
+              [[60, 65, 69], 4],
+              [[58, 62, 65], 2], [[60, 65, 69], 2],
+              [[58, 62, 67], 2], [[60, 64, 67], 2],
+              [[60, 65, 69], 4],
+              [[60, 65, 69], 4],
+              [[58, 62, 65], 2], [[60, 65, 69], 2],
+              [[58, 64, 67], 2], [[60, 65, 69], 2],
+            ],
+          },
+
+          // Track 2: We Wish You a Merry Christmas (G major, 138 BPM, lively 3/4 feel)
+          2: {
+            bpm: 138,
+            beatsPerBar: 3,
+            melody: [
+              [62, 1],
+              [67, 1], [67, 0.5], [69, 0.5], [67, 0.5], [66, 0.5],
+              [64, 1], [64, 1], [64, 1],
+              [69, 1], [69, 0.5], [71, 0.5], [69, 0.5], [67, 0.5],
+              [66, 1], [62, 1], [62, 1],
+              [71, 1], [71, 0.5], [72, 0.5], [71, 0.5], [69, 0.5],
+              [67, 1], [64, 1], [62, 0.5], [62, 0.5],
+              [64, 1], [69, 1], [66, 1],
+              [67, 2], [0, 1],
+              // Good tidings
+              [62, 1],
+              [67, 1], [67, 1], [67, 1],
+              [66, 2], [66, 1],
+              [67, 1], [66, 1], [64, 1],
+              [62, 2], [69, 1],
+              [71, 1], [69, 0.5], [69, 0.5], [67, 0.5], [67, 0.5],
+              [74, 1], [62, 1], [62, 0.5], [62, 0.5],
+              [64, 1], [69, 1], [66, 1],
+              [67, 2],
+            ],
+            bass: [
+              [50, 1],
+              [55, 1], [59, 1], [50, 1],
+              [48, 1], [52, 1], [48, 1],
+              [57, 1], [52, 1], [45, 1],
+              [50, 1], [54, 1], [50, 1],
+              [59, 1], [55, 1], [52, 1],
+              [48, 1], [55, 1], [48, 1],
+              [48, 1], [50, 1], [54, 1],
+              [55, 1], [50, 1], [43, 1],
+              [50, 1],
+              [55, 1], [59, 1], [55, 1],
+              [50, 1], [54, 1], [50, 1],
+              [52, 1], [55, 1], [52, 1],
+              [50, 1], [54, 1], [50, 1],
+              [55, 1], [59, 1], [55, 1],
+              [50, 1], [54, 1], [48, 1],
+              [48, 1], [50, 1], [54, 1],
+              [55, 2],
+            ],
+            chords: [
+              [[62, 66, 69], 1],
+              [[62, 67, 71], 3],
+              [[60, 64, 67], 3],
+              [[61, 64, 69], 3],
+              [[62, 66, 69], 3],
+              [[62, 67, 71], 3],
+              [[60, 64, 67], 3],
+              [[60, 64, 69], 1.5], [[62, 66, 69], 1.5],
+              [[62, 67, 71], 3],
+              [[62, 66, 69], 1],
+              [[62, 67, 71], 3],
+              [[62, 66, 69], 3],
+              [[64, 67, 71], 3],
+              [[62, 66, 69], 3],
+              [[62, 67, 71], 3],
+              [[62, 66, 69], 3],
+              [[60, 64, 67], 1.5], [[62, 66, 69], 1.5],
+              [[62, 67, 71], 2],
+            ],
+          },
+
+          // Track 3: Shchedryk / Carol of the Bells (G minor, 136 BPM, iconic festive ostinato!)
+          3: {
+            bpm: 136,
+            beatsPerBar: 3,
+            melody: [
+              // 4x intro ostinato (higher sparkle on 3-4)
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+              // Rising motif
+              [74, 1], [72, 0.5], [74, 0.5], [70, 1],
+              [74, 1], [72, 0.5], [74, 0.5], [70, 1],
+              [79, 1], [79, 0.5], [79, 0.5], [77, 0.5], [75, 0.5],
+              [74, 1], [74, 0.5], [74, 0.5], [72, 0.5], [70, 0.5],
+              [72, 1], [72, 0.5], [72, 0.5], [74, 0.5], [72, 0.5],
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+              // Climactic bell run
+              [62, 0.5], [64, 0.5], [66, 0.5], [67, 0.5], [69, 0.5], [70, 0.5],
+              [72, 0.5], [74, 0.5], [72, 0.5], [70, 0.5], [69, 0.5], [67, 0.5],
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+              [70, 1], [69, 0.5], [70, 0.5], [67, 1],
+            ],
+            bass: [
+              [55, 1.5], [55, 1.5],
+              [53, 1.5], [53, 1.5],
+              [51, 1.5], [51, 1.5],
+              [50, 1.5], [50, 1.5],
+              [55, 1], [50, 1], [55, 1],
+              [55, 1], [50, 1], [55, 1],
+              [55, 1], [58, 1], [53, 1],
+              [58, 1], [53, 1], [51, 1],
+              [48, 1], [55, 1], [50, 1],
+              [55, 1], [50, 1], [55, 1],
+              [50, 1.5], [54, 1.5],
+              [55, 1.5], [50, 1.5],
+              [55, 1.5], [55, 1.5],
+              [55, 3],
+            ],
+            chords: [
+              [[58, 62, 67], 3],
+              [[57, 62, 65], 3],
+              [[55, 58, 63], 3],
+              [[54, 57, 62], 3],
+              [[58, 62, 67], 3],
+              [[58, 62, 67], 3],
+              [[58, 62, 67], 3],
+              [[58, 62, 65], 3],
+              [[60, 63, 67], 3],
+              [[58, 62, 67], 3],
+              [[57, 62, 66], 3],
+              [[58, 62, 67], 3],
+              [[58, 62, 67], 3],
+              [[58, 62, 67], 3],
+            ],
+          },
+        };
+
+        let audioCtx = null;
+        let masterGain = null;
+        let noiseBuffer = null;
+        let isMuted = false;
+        let isUsingMp3 = false;
+        let isPlaying = false;
+        let hasStarted = false;
+
+        // Scheduler state for Web Audio
+        let schedTimer = null;
+        let songStartCtxTime = 0;
+        let melodyIdx = 0;
+        let melodyNextBeat = 0;
+        let bassIdx = 0;
+        let bassNextBeat = 0;
+        let chordIdx = 0;
+        let chordNextBeat = 0;
+        let percNextBeat = 0;
+        let fallbackBeatTime = 0; // used when playing external MP3 or muted fallback
+        let lastAudioClock = 0;
+        let lastVisualBeat = -1;
+
+        function ensureAudioContext() {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) {
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = isMuted ? 0 : 0.56;
+            masterGain.connect(audioCtx.destination);
+
+            // Pre-build short white noise buffer for sleigh bells / shaker
+            const len = Math.floor(audioCtx.sampleRate * 0.14);
+            noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          // Unlock iOS Safari hardware immediately with a 1-sample silent buffer
+          try {
+            const silent = audioCtx.createBuffer(1, 1, 22050);
+            const src = audioCtx.createBufferSource();
+            src.buffer = silent;
+            src.connect(audioCtx.destination);
+            src.start(0);
+          } catch (_e) {}
+          return audioCtx;
+        }
+
+        function playBellNote(time, midi, durSec) {
+          if (!audioCtx || !masterGain || midi <= 0) return;
+          const freq = midiToHz(midi);
+
+          // Main crystal bell tone
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+
+          osc1.type = "triangle";
+          osc1.frequency.setValueAtTime(freq, time);
+          osc2.type = "sine";
+          osc2.frequency.setValueAtTime(freq * 2, time);
+
+          const g2 = audioCtx.createGain();
+          g2.gain.value = 0.28;
+
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.exponentialRampToValueAtTime(0.32, time + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.11, time + Math.min(durSec * 0.65, 0.22));
+          g.gain.exponentialRampToValueAtTime(0.0001, time + durSec * 1.15);
+
+          osc1.connect(g);
+          osc2.connect(g2);
+          g2.connect(g);
+          g.connect(masterGain);
+
+          osc1.start(time);
+          osc2.start(time);
+          const stopAt = time + durSec * 1.2 + 0.02;
+          osc1.stop(stopAt);
+          osc2.stop(stopAt);
+        }
+
+        function playBassNote(time, midi, durSec) {
+          if (!audioCtx || !masterGain || midi <= 0) return;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(midiToHz(midi), time);
+          filter.type = "lowpass";
+          filter.frequency.value = 420;
+
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(0.28, time + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + durSec * 0.92);
+
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(masterGain);
+
+          osc.start(time);
+          osc.stop(time + durSec + 0.02);
+        }
+
+        function playChord(time, notes, durSec) {
+          if (!audioCtx || !masterGain || !notes || !notes.length) return;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 1100;
+          const g = audioCtx.createGain();
+
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(0.075, time + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + durSec * 0.95);
+
+          filter.connect(g);
+          g.connect(masterGain);
+
+          for (let i = 0; i < notes.length; i++) {
+            const osc = audioCtx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(midiToHz(notes[i]), time);
+            osc.connect(filter);
+            osc.start(time);
+            osc.stop(time + durSec + 0.03);
+          }
+        }
+
+        function playKick(time) {
+          if (!audioCtx || !masterGain) return;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(145, time);
+          osc.frequency.exponentialRampToValueAtTime(44, time + 0.11);
+          g.gain.setValueAtTime(0.32, time);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + 0.16);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(time);
+          osc.stop(time + 0.18);
+        }
+
+        function playSleighBell(time, accent) {
+          if (!audioCtx || !masterGain || !noiseBuffer) return;
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = "bandpass";
+          hp.frequency.value = accent ? 6400 : 5200;
+          hp.Q.value = 3.2;
+
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(accent ? 0.11 : 0.055, time + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + (accent ? 0.095 : 0.055));
+
+          src.connect(hp);
+          hp.connect(g);
+          g.connect(masterGain);
+          src.start(time);
+          src.stop(time + 0.12);
+        }
+
+        function startWebAudioLoop(resetCursor) {
+          const ctx = ensureAudioContext();
+          if (!ctx) return;
+
+          if (resetCursor) {
+            melodyIdx = 0;
+            melodyNextBeat = 0;
+            bassIdx = 0;
+            bassNextBeat = 0;
+            chordIdx = 0;
+            chordNextBeat = 0;
+            percNextBeat = 0;
+          }
+
+          const track = MELODIES[currentTrack];
+          const secPerBeat = 60 / track.bpm;
+          songStartCtxTime = ctx.currentTime + 0.05 - melodyNextBeat * secPerBeat;
+
+          clearInterval(schedTimer);
+          schedTimer = setInterval(function () {
+            if (!isPlaying || isUsingMp3 || !audioCtx) return;
+            const tr = MELODIES[currentTrack];
+            const spb = 60 / tr.bpm;
+            const horizonBeat = (audioCtx.currentTime - songStartCtxTime + 0.14) / spb;
+
+            // Melody
+            while (melodyNextBeat < horizonBeat) {
+              const step = tr.melody[melodyIdx];
+              const when = songStartCtxTime + melodyNextBeat * spb;
+              if (when >= audioCtx.currentTime - 0.04) {
+                playBellNote(when, step[0], step[1] * spb);
+              }
+              melodyNextBeat += step[1];
+              melodyIdx = (melodyIdx + 1) % tr.melody.length;
+            }
+
+            // Bass
+            while (bassNextBeat < horizonBeat) {
+              const step = tr.bass[bassIdx];
+              const when = songStartCtxTime + bassNextBeat * spb;
+              if (when >= audioCtx.currentTime - 0.04) {
+                playBassNote(when, step[0], step[1] * spb);
+              }
+              bassNextBeat += step[1];
+              bassIdx = (bassIdx + 1) % tr.bass.length;
+            }
+
+            // Warm pad chords
+            while (chordNextBeat < horizonBeat) {
+              const step = tr.chords[chordIdx];
+              const when = songStartCtxTime + chordNextBeat * spb;
+              if (when >= audioCtx.currentTime - 0.04) {
+                playChord(when, step[0], step[1] * spb);
+              }
+              chordNextBeat += step[1];
+              chordIdx = (chordIdx + 1) % tr.chords.length;
+            }
+
+            // Kick & sleigh bells
+            while (percNextBeat < horizonBeat) {
+              const when = songStartCtxTime + percNextBeat * spb;
+              const beatInBar = Math.round(percNextBeat * 2) / 2 % tr.beatsPerBar;
+              if (when >= audioCtx.currentTime - 0.04) {
+                if (Math.abs(beatInBar - 0) < 0.01) {
+                  playKick(when);
+                  playSleighBell(when, true);
+                } else if (Math.abs(beatInBar % 1) < 0.01) {
+                  playSleighBell(when, beatInBar === 1 && tr.beatsPerBar === 4 ? false : true);
+                } else {
+                  playSleighBell(when, false);
+                }
+              }
+              percNextBeat += 0.5;
+            }
+          }, 25);
+        }
+
+        function stopAudioPlayback() {
+          clearInterval(schedTimer);
+          schedTimer = null;
+          if (isUsingMp3) {
+            try {
+              bgAudio.pause();
+            } catch (_e) {}
+          }
+          if (audioCtx && audioCtx.state === "running") {
+            audioCtx.suspend().catch(() => {});
+          }
+        }
+
+        function startAudioPlayback(resetToStart) {
+          ensureAudioContext();
+          if (masterGain && audioCtx) {
+            masterGain.gain.setValueAtTime(isMuted ? 0 : 0.56, audioCtx.currentTime);
+          }
+
+          if (mp3Status.available && mp3Status.url) {
+            isUsingMp3 = true;
+            if (resetToStart) {
+              try {
+                bgAudio.currentTime = 0;
+              } catch (_e) {}
+            }
+            bgAudio.muted = isMuted;
+            const playPromise = bgAudio.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+              playPromise.catch(function () {
+                // Graceful fallback to synthesized holiday music if MP3 playback fails
+                isUsingMp3 = false;
+                startWebAudioLoop(resetToStart);
+              });
+            }
+          } else {
+            isUsingMp3 = false;
+            startWebAudioLoop(resetToStart);
+          }
+        }
+
+        function getCurrentBpm() {
+          return (MELODIES[currentTrack] || MELODIES[1]).bpm;
+        }
+
+        function getBeatPosition(dtSec) {
+          if (!isPlaying) return fallbackBeatTime;
+          const bpm = getCurrentBpm();
+          if (!isUsingMp3 && audioCtx && audioCtx.state === "running") {
+            const b = (audioCtx.currentTime - songStartCtxTime) * (bpm / 60);
+            if (Number.isFinite(b) && b >= 0) {
+              fallbackBeatTime = b;
+              return b;
+            }
+          }
+          if (isUsingMp3 && !bgAudio.paused) {
+            const t = bgAudio.currentTime || 0;
+            if (t !== lastAudioClock) {
+              lastAudioClock = t;
+            }
+            fallbackBeatTime = t * (bpm / 60);
+            return fallbackBeatTime;
+          }
+          fallbackBeatTime += dtSec * (bpm / 60);
+          return fallbackBeatTime;
+        }
+
+        // ============================================================
+        // 3. UI Controls & Dance Styles
+        // ============================================================
+        let currentStyle = "disco"; // 'disco' | 'hopak' | 'twist'
+
+        function updatePlayUI() {
+          document.body.classList.toggle("is-playing", isPlaying);
+          iconPause.hidden = !isPlaying;
+          iconPlay.hidden = isPlaying;
+          togglePlayLabel.textContent = isPlaying ? "Пауза" : "Грати";
+          togglePlayBtn.setAttribute("aria-label", isPlaying ? "Пауза" : "Грати");
+          greetingSub.textContent = isPlaying
+            ? TRACK_NAMES[currentTrack] || "Свято почалося!"
+            : hasStarted
+            ? "Натисни «Грати», щоб продовжити"
+            : "Натисни кнопку та вмикай настрій";
+        }
+
+        function launchParty() {
+          // Strict synchronous audio init inside iOS click handler
+          hasStarted = true;
+          isPlaying = true;
+          launchPanel.hidden = true;
+          dock.hidden = false;
+          startAudioPlayback(true);
+          updatePlayUI();
+
+          // Celebratory opening confetti & fireworks
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          burstConfetti(w * 0.25, h * 0.35, prefersReducedMotion ? 16 : 38);
+          burstConfetti(w * 0.75, h * 0.35, prefersReducedMotion ? 16 : 38);
+          launchFirework(w * 0.22, h * 0.22);
+          setTimeout(() => {
+            if (isPlaying) launchFirework(w * 0.78, h * 0.2);
+          }, 320);
+        }
+
+        startBtn.addEventListener("click", launchParty);
+
+        togglePlayBtn.addEventListener("click", function () {
+          if (isPlaying) {
+            isPlaying = false;
+            stopAudioPlayback();
+          } else {
+            isPlaying = true;
+            startAudioPlayback(false);
+          }
+          updatePlayUI();
+        });
+
+        replayBtn.addEventListener("click", function () {
+          isPlaying = true;
+          fallbackBeatTime = 0;
+          lastVisualBeat = -1;
+          startAudioPlayback(true);
+          updatePlayUI();
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          burstConfetti(w * 0.5, h * 0.32, prefersReducedMotion ? 14 : 42);
+          launchFirework(w * 0.3, h * 0.22);
+          launchFirework(w * 0.7, h * 0.24);
+        });
+
+        function selectStyle(style) {
+          if (currentStyle === style) return;
+          currentStyle = style;
+          danceTabButtons.forEach(function (btn) {
+            btn.setAttribute("aria-pressed", String(btn.dataset.style === style));
+          });
+          if (isPlaying) {
+            burstConfetti(window.innerWidth * 0.5, window.innerHeight * 0.42, prefersReducedMotion ? 10 : 22);
+          }
+        }
+
+        danceTabButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            selectStyle(btn.dataset.style);
+          });
+        });
+
+        trackBtn.addEventListener("click", async function () {
+          currentTrack = (currentTrack % 3) + 1;
+          trackNumEl.textContent = String(currentTrack);
+          await probeMp3(currentTrack);
+          if (isPlaying) {
+            fallbackBeatTime = 0;
+            lastVisualBeat = -1;
+            startAudioPlayback(true);
+          }
+          updatePlayUI();
+          showToast("Трек " + currentTrack + ": " + TRACK_NAMES[currentTrack]);
+        });
+
+        muteBtn.addEventListener("click", function () {
+          isMuted = !isMuted;
+          muteBtn.setAttribute("aria-pressed", String(isMuted));
+          muteBtn.setAttribute("aria-label", isMuted ? "Увімкнути звук" : "Вимкнути звук");
+          iconVolOn.hidden = isMuted;
+          iconVolOff.hidden = !isMuted;
+          bgAudio.muted = isMuted;
+          if (masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.56, audioCtx.currentTime, 0.03);
+          }
+        });
+
+        // Keyboard shortcuts on desktop
+        window.addEventListener("keydown", function (e) {
+          if (!hasStarted) return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            togglePlayBtn.click();
+          } else if (e.key === "1") {
+            selectStyle("disco");
+          } else if (e.key === "2") {
+            selectStyle("hopak");
+          } else if (e.key === "3") {
+            selectStyle("twist");
+          }
+        });
+
+        // ============================================================
+        // 4. Canvas Background: Sky, Pines, Garland, Snow, Confetti, Fireworks
+        // ============================================================
+        const canvas = document.getElementById("stage-canvas");
+        const ctx2d = canvas.getContext("2d");
+
+        let vw = window.innerWidth;
+        let vh = window.innerHeight;
+        let dpr = 1;
+
+        const stars = [];
+        const snow = [];
+        const confetti = [];
+        const fireworks = [];
+
+        const GARLAND_COLORS = ["#ffd970", "#ff5964", "#fff4d6", "#76c7ff", "#f5a623"];
+        const CONFETTI_COLORS = ["#ffd970", "#e63946", "#fff8ea", "#5bc0eb", "#43aa8b", "#f4a261"];
+        const FW_COLORS = [
+          ["#ffe38d", "#ffb703", "#fff8ea"],
+          ["#ff6b6b", "#ffd166", "#fff0f3"],
+          ["#8ecae6", "#fff8ea", "#ffd970"],
+        ];
+
+        function resizeCanvas() {
+          vw = window.innerWidth;
+          vh = window.innerHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(vw * dpr);
+          canvas.height = Math.floor(vh * dpr);
+          canvas.style.width = vw + "px";
+          canvas.style.height = vh + "px";
+          ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+          seedStars();
+        }
+
+        function seedStars() {
+          stars.length = 0;
+          const count = Math.min(95, Math.floor((vw * vh) / 11000));
+          for (let i = 0; i < count; i++) {
+            stars.push({
+              x: Math.random() * vw,
+              y: Math.random() * vh * 0.68,
+              r: 0.7 + Math.random() * 1.5,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.8 + Math.random() * 1.8,
+            });
+          }
+        }
+
+        function seedSnow() {
+          snow.length = 0;
+          const maxFlakes = prefersReducedMotion ? 45 : 130;
+          for (let i = 0; i < maxFlakes; i++) {
+            snow.push({
+              x: Math.random() * vw,
+              y: Math.random() * vh,
+              r: 1.1 + Math.random() * 3.1,
+              speedY: 18 + Math.random() * 42,
+              drift: (Math.random() - 0.5) * 18,
+              wobblePhase: Math.random() * Math.PI * 2,
+              wobbleSpeed: 0.8 + Math.random() * 1.6,
+              alpha: 0.35 + Math.random() * 0.58,
+              partyOnly: i >= (prefersReducedMotion ? 26 : 56),
+            });
+          }
+        }
+
+        function burstConfetti(x, y, count) {
+          for (let i = 0; i < count; i++) {
+            if (confetti.length > 220) break;
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.1;
+            const speed = 130 + Math.random() * 270;
+            confetti.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 60,
+              w: 6 + Math.random() * 6,
+              h: 3 + Math.random() * 4,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 11,
+              color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+              life: 0,
+              maxLife: 2.4 + Math.random() * 1.6,
+            });
+          }
+        }
+
+        function launchFirework(tx, ty) {
+          const palette = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+          const count = prefersReducedMotion ? 18 : 34;
+          const sparks = [];
+          for (let i = 0; i < count; i++) {
+            const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+            const sp = 55 + Math.random() * 95;
+            sparks.push({
+              x: tx,
+              y: ty,
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp,
+              size: 1.6 + Math.random() * 1.8,
+              color: palette[i % palette.length],
+            });
+          }
+          fireworks.push({ sparks, life: 0, maxLife: 1.25 + Math.random() * 0.35 });
+        }
+
+        function drawSkyAndScenery(nowSec, beatPulse) {
+          // Deep festive night sky gradient
+          const grad = ctx2d.createLinearGradient(0, 0, 0, vh);
+          grad.addColorStop(0, "#050f22");
+          grad.addColorStop(0.54, "#0d234a");
+          grad.addColorStop(0.84, "#153363");
+          grad.addColorStop(1, "#0b1e3d");
+          ctx2d.fillStyle = grad;
+          ctx2d.fillRect(0, 0, vw, vh);
+
+          // Warm radial lantern glow behind dancer
+          const centerX = vw * 0.5;
+          const centerY = vh * 0.58;
+          const glowRadius = Math.max(vw, vh) * (isPlaying ? 0.54 : 0.42);
+          const glowAlpha = isPlaying ? 0.24 + beatPulse * 0.11 : 0.12;
+          const halo = ctx2d.createRadialGradient(centerX, centerY, 0, centerX, centerY, glowRadius);
+          halo.addColorStop(0, "rgba(255, 206, 108, " + glowAlpha.toFixed(3) + ")");
+          halo.addColorStop(0.45, "rgba(201, 56, 72, " + (isPlaying ? 0.1 + beatPulse * 0.06 : 0.04).toFixed(3) + ")");
+          halo.addColorStop(1, "rgba(13, 35, 74, 0)");
+          ctx2d.fillStyle = halo;
+          ctx2d.fillRect(0, 0, vw, vh);
+
+          // Soft sweeping spotlights when playing
+          if (isPlaying && !prefersReducedMotion) {
+            ctx2d.save();
+            const beamCount = 2;
+            for (let i = 0; i < beamCount; i++) {
+              const dir = i === 0 ? 1 : -1;
+              const bx = i === 0 ? vw * 0.1 : vw * 0.9;
+              const angle = dir * (0.28 + Math.sin(nowSec * 1.15 + i * 2) * 0.2);
+              ctx2d.translate(bx, vh * 1.02);
+              ctx2d.rotate(angle);
+              const bg = ctx2d.createLinearGradient(0, 0, 0, -vh * 1.15);
+              bg.addColorStop(0, i === 0 ? "rgba(255, 220, 125, 0.14)" : "rgba(255, 110, 120, 0.12)");
+              bg.addColorStop(1, "rgba(255, 220, 125, 0)");
+              ctx2d.fillStyle = bg;
+              ctx2d.beginPath();
+              ctx2d.moveTo(-18, 0);
+              ctx2d.lineTo(-125, -vh * 1.15);
+              ctx2d.lineTo(125, -vh * 1.15);
+              ctx2d.lineTo(18, 0);
+              ctx2d.closePath();
+              ctx2d.fill();
+              ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            ctx2d.restore();
+          }
+
+          // Twinkling stars
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const tw = 0.45 + 0.55 * Math.sin(nowSec * s.speed + s.phase);
+            ctx2d.fillStyle = "rgba(255, 248, 226, " + (tw * 0.85).toFixed(3) + ")";
+            ctx2d.beginPath();
+            ctx2d.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx2d.fill();
+          }
+
+          // Subtle distant moon in top-right sky
+          const moonX = vw * 0.82;
+          const moonY = vh * 0.17;
+          const moonR = Math.max(16, Math.min(28, vw * 0.045));
+          const mGlow = ctx2d.createRadialGradient(moonX, moonY, moonR * 0.3, moonX, moonY, moonR * 3.2);
+          mGlow.addColorStop(0, "rgba(255, 244, 210, 0.25)");
+          mGlow.addColorStop(1, "rgba(255, 244, 210, 0)");
+          ctx2d.fillStyle = mGlow;
+          ctx2d.beginPath();
+          ctx2d.arc(moonX, moonY, moonR * 3.2, 0, Math.PI * 2);
+          ctx2d.fill();
+
+          ctx2d.fillStyle = "#fff5d6";
+          ctx2d.beginPath();
+          ctx2d.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+          ctx2d.fill();
+          ctx2d.fillStyle = "#0b1e3f";
+          ctx2d.beginPath();
+          ctx2d.arc(moonX + moonR * 0.34, moonY - moonR * 0.14, moonR * 0.84, 0, Math.PI * 2);
+          ctx2d.fill();
+
+          // Horizon snow hills + pine tree silhouettes
+          const horizonY = vh * 0.78;
+          ctx2d.fillStyle = "#0d2040";
+          ctx2d.beginPath();
+          ctx2d.moveTo(0, vh);
+          ctx2d.lineTo(0, horizonY);
+          ctx2d.quadraticCurveTo(vw * 0.28, horizonY - 46, vw * 0.56, horizonY - 10);
+          ctx2d.quadraticCurveTo(vw * 0.82, horizonY + 18, vw, horizonY - 34);
+          ctx2d.lineTo(vw, vh);
+          ctx2d.closePath();
+          ctx2d.fill();
+
+          // Layered evergreen pines along sides for festive framing
+          const treeCount = Math.max(6, Math.floor(vw / 120));
+          ctx2d.fillStyle = "#091831";
+          for (let i = 0; i < treeCount; i++) {
+            const tx = ((i + 0.35) / treeCount) * vw;
+            const distFromCenter = Math.abs(tx - vw * 0.5) / (vw * 0.5);
+            const th = 36 + distFromCenter * 48 + ((i * 29) % 24);
+            const ty = horizonY + 12 - distFromCenter * 18;
+            ctx2d.beginPath();
+            ctx2d.moveTo(tx, ty - th);
+            ctx2d.lineTo(tx - th * 0.34, ty);
+            ctx2d.lineTo(tx + th * 0.34, ty);
+            ctx2d.closePath();
+            ctx2d.fill();
+            ctx2d.beginPath();
+            ctx2d.moveTo(tx, ty - th * 0.74);
+            ctx2d.lineTo(tx - th * 0.42, ty + 8);
+            ctx2d.lineTo(tx + th * 0.42, ty + 8);
+            ctx2d.closePath();
+            ctx2d.fill();
+          }
+
+          // Foreground snowy stage floor
+          const snowTop = vh * 0.815;
+          const snowGrad = ctx2d.createLinearGradient(0, snowTop - 16, 0, vh);
+          snowGrad.addColorStop(0, "#d8e5f5");
+          snowGrad.addColorStop(0.28, "#b7c9e0");
+          snowGrad.addColorStop(1, "#89a0c0");
+          ctx2d.fillStyle = snowGrad;
+          ctx2d.beginPath();
+          ctx2d.moveTo(0, vh);
+          ctx2d.lineTo(0, snowTop + 12);
+          ctx2d.quadraticCurveTo(vw * 0.5, snowTop - 22, vw, snowTop + 10);
+          ctx2d.lineTo(vw, vh);
+          ctx2d.closePath();
+          ctx2d.fill();
+
+          // Warm golden reflection pool on snow under the dancer
+          const floorGlow = ctx2d.createRadialGradient(
+            vw * 0.5,
+            snowTop + vh * 0.04,
+            0,
+            vw * 0.5,
+            snowTop + vh * 0.04,
+            Math.min(vw * 0.42, 240)
+          );
+          floorGlow.addColorStop(0, "rgba(255, 224, 150, " + (isPlaying ? 0.35 + beatPulse * 0.14 : 0.18).toFixed(3) + ")");
+          floorGlow.addColorStop(1, "rgba(255, 224, 150, 0)");
+          ctx2d.fillStyle = floorGlow;
+          ctx2d.fillRect(0, snowTop - 24, vw, vh - snowTop + 24);
+        }
+
+        function drawGarland(nowSec, beatPulse) {
+          const titleRect = greetingTitle.getBoundingClientRect();
+          const startY = Math.max(4, Math.min(26, titleRect.top * 0.24));
+          const sag = Math.min(26, vw * 0.044);
+
+          ctx2d.save();
+          ctx2d.strokeStyle = "rgba(24, 34, 52, 0.85)";
+          ctx2d.lineWidth = 2;
+          ctx2d.beginPath();
+          ctx2d.moveTo(-6, startY);
+          ctx2d.quadraticCurveTo(vw * 0.25, startY + sag, vw * 0.5, startY + 8);
+          ctx2d.quadraticCurveTo(vw * 0.75, startY + sag, vw + 6, startY);
+          ctx2d.stroke();
+
+          const bulbCount = Math.max(10, Math.min(22, Math.floor(vw / 42)));
+          for (let i = 0; i <= bulbCount; i++) {
+            const t = i / bulbCount;
+            let bx, by;
+            if (t <= 0.5) {
+              const u = t * 2;
+              bx = (1 - u) * (1 - u) * -6 + 2 * (1 - u) * u * (vw * 0.25) + u * u * (vw * 0.5);
+              by = (1 - u) * (1 - u) * startY + 2 * (1 - u) * u * (startY + sag) + u * u * (startY + 8);
+            } else {
+              const u = (t - 0.5) * 2;
+              bx = (1 - u) * (1 - u) * (vw * 0.5) + 2 * (1 - u) * u * (vw * 0.75) + u * u * (vw + 6);
+              by = (1 - u) * (1 - u) * (startY + 8) + 2 * (1 - u) * u * (startY + sag) + u * u * startY;
+            }
+            const col = GARLAND_COLORS[i % GARLAND_COLORS.length];
+            const twinkle = isPlaying
+              ? 0.62 + 0.38 * Math.sin(nowSec * 6.5 + i * 1.1) + beatPulse * 0.25
+              : 0.45 + 0.3 * Math.sin(nowSec * 1.8 + i * 0.9);
+
+            const glowR = isPlaying ? 16 + beatPulse * 6 : 11;
+            const g = ctx2d.createRadialGradient(bx, by + 5, 1, bx, by + 5, glowR);
+            g.addColorStop(0, col);
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            ctx2d.globalAlpha = Math.min(1, twinkle * (isPlaying ? 0.85 : 0.42));
+            ctx2d.fillStyle = g;
+            ctx2d.beginPath();
+            ctx2d.arc(bx, by + 5, glowR, 0, Math.PI * 2);
+            ctx2d.fill();
+
+            ctx2d.globalAlpha = isPlaying ? Math.min(1, 0.82 + beatPulse * 0.2) : 0.65;
+            ctx2d.fillStyle = col;
+            ctx2d.beginPath();
+            ctx2d.ellipse(bx, by + 5.5, 3.2, 4.4, 0, 0, Math.PI * 2);
+            ctx2d.fill();
+          }
+          ctx2d.restore();
+        }
+
+        function updateAndDrawParticles(dt, nowSec) {
+          // Snowflakes
+          const snowSpeedMul = isPlaying ? 1.85 : 0.82;
+          const wind = isPlaying ? Math.sin(nowSec * 0.7) * 32 : 8;
+          for (let i = 0; i < snow.length; i++) {
+            const f = snow[i];
+            if (f.partyOnly && !isPlaying) continue;
+            f.y += f.speedY * snowSpeedMul * dt;
+            f.x += (f.drift + wind + Math.sin(nowSec * f.wobbleSpeed + f.wobblePhase) * 14) * dt;
+            if (f.y > vh + 10) {
+              f.y = -8;
+              f.x = Math.random() * vw;
+            }
+            if (f.x > vw + 12) f.x = -8;
+            if (f.x < -12) f.x = vw + 8;
+
+            ctx2d.fillStyle = "rgba(255, 252, 245, " + f.alpha.toFixed(3) + ")";
+            ctx2d.beginPath();
+            ctx2d.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx2d.fill();
+          }
+
+          // Fireworks
+          for (let i = fireworks.length - 1; i >= 0; i--) {
+            const fw = fireworks[i];
+            fw.life += dt;
+            if (fw.life >= fw.maxLife) {
+              fireworks.splice(i, 1);
+              continue;
+            }
+            const progress = fw.life / fw.maxLife;
+            const alpha = Math.max(0, 1 - progress * progress);
+            for (let j = 0; j < fw.sparks.length; j++) {
+              const s = fw.sparks[j];
+              s.vx *= 1 - 1.4 * dt;
+              s.vy = s.vy * (1 - 1.4 * dt) + 52 * dt;
+              s.x += s.vx * dt;
+              s.y += s.vy * dt;
+              ctx2d.globalAlpha = alpha;
+              ctx2d.fillStyle = s.color;
+              ctx2d.beginPath();
+              ctx2d.arc(s.x, s.y, s.size * (1 - progress * 0.45), 0, Math.PI * 2);
+              ctx2d.fill();
+            }
+            ctx2d.globalAlpha = 1;
+          }
+
+          // Confetti ribbons
+          for (let i = confetti.length - 1; i >= 0; i--) {
+            const c = confetti[i];
+            c.life += dt;
+            if (c.life >= c.maxLife || c.y > vh + 20) {
+              confetti.splice(i, 1);
+              continue;
+            }
+            c.vx *= 1 - 0.85 * dt;
+            c.vy += 175 * dt;
+            c.x += (c.vx + Math.sin(nowSec * 4 + c.rot) * 18) * dt;
+            c.y += c.vy * dt;
+            c.rot += c.vrot * dt;
+
+            const fade = c.life > c.maxLife * 0.72 ? (c.maxLife - c.life) / (c.maxLife * 0.28) : 1;
+            ctx2d.save();
+            ctx2d.globalAlpha = Math.max(0, fade);
+            ctx2d.translate(c.x, c.y);
+            ctx2d.rotate(c.rot);
+            ctx2d.fillStyle = c.color;
+            ctx2d.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h * Math.cos(c.rot * 1.4));
+            ctx2d.restore();
+          }
+        }
+
+        // ============================================================
+        // 5. Skeletal Dance Choreography (Smooth Lerped 60fps Engine)
+        // ============================================================
+        const pose = {
+          bodyY: 0,
+          bodyX: 0,
+          bodyRot: 0,
+          torsoScaleY: 1,
+          torsoScaleX: 1,
+          headRot: 0,
+          headY: 0,
+          headX: 0,
+          hatRot: 0,
+          pomY: 0,
+          pomX: 0,
+          armL: 16,
+          foreL: -10,
+          armR: -16,
+          foreR: 10,
+          legL: 4,
+          shinL: 0,
+          legR: -4,
+          shinR: 0,
+          scarfRot: 0,
+        };
+
+        function lerp(a, b, t) {
+          return a + (b - a) * t;
+        }
+
+        function computeTargetPose(nowSec, beat, playing) {
+          if (!playing) {
+            // Cozy idle breathing pose
+            const br = Math.sin(nowSec * 2.1);
+            return {
+              bodyY: br * 2.5,
+              bodyX: 0,
+              bodyRot: Math.sin(nowSec * 1.1) * 1.2,
+              torsoScaleY: 1 - br * 0.012,
+              torsoScaleX: 1 + br * 0.008,
+              headRot: Math.sin(nowSec * 1.2) * 2.5,
+              headY: br * 2.2,
+              headX: 0,
+              hatRot: Math.sin(nowSec * 1.2 - 0.5) * 3.2,
+              pomX: Math.sin(nowSec * 1.2 - 0.8) * 3,
+              pomY: Math.abs(Math.sin(nowSec * 2.1)) * 2.5,
+              armL: 18 + br * 3,
+              foreL: -14,
+              armR: -18 - br * 3,
+              foreR: 14,
+              legL: 3,
+              shinL: 0,
+              legR: -3,
+              shinR: 0,
+              scarfRot: -4 + Math.sin(nowSec * 2.2) * 5,
+            };
+          }
+
+          const p1 = beat * Math.PI; // flips every beat
+          const p2 = beat * Math.PI * 2; // full cycle every beat
+          const s1 = Math.sin(p1);
+          const c1 = Math.cos(p1);
+          const absS1 = Math.abs(s1);
+          const bounce = Math.abs(Math.sin(p1));
+
+          if (currentStyle === "disco") {
+            // Classic energetic disco point & hip swagger!
+            const discoSide = s1 >= 0 ? 1 : -1;
+            const armWave = Math.sin(p1);
+            return {
+              bodyY: -bounce * 18 + 6,
+              bodyX: s1 * 18,
+              bodyRot: s1 * 8,
+              torsoScaleY: 1 + (bounce - 0.45) * 0.07,
+              torsoScaleX: 1 - (bounce - 0.45) * 0.04,
+              headRot: -s1 * 11 + Math.sin(p2) * 4,
+              headY: -bounce * 19 + 6,
+              headX: s1 * 16,
+              hatRot: -s1 * 14 + c1 * 6,
+              pomX: c1 * 9,
+              pomY: bounce * -10 + 4,
+              // Alternate high diagonal point vs sass-hip bend
+              armL: discoSide > 0 ? 132 + Math.sin(p2) * 14 : 42 + armWave * 14,
+              foreL: discoSide > 0 ? 14 : -58,
+              armR: discoSide < 0 ? -132 + Math.sin(p2) * 14 : -42 + armWave * 14,
+              foreR: discoSide < 0 ? -14 : 58,
+              legL: 12 + s1 * 20,
+              shinL: Math.max(0, -s1) * 26,
+              legR: -12 + s1 * 20,
+              shinR: Math.max(0, s1) * -26,
+              scarfRot: -s1 * 28 - 10,
+            };
+          }
+
+          if (currentStyle === "hopak") {
+            // Hilarious, lively Ukrainian Hopak squats & high kicks!
+            const squat = Math.pow(Math.max(0, Math.cos(p2)), 1.6);
+            const kickSide = Math.sin(p1) >= 0 ? 1 : -1;
+            const kickPower = Math.pow(Math.abs(Math.sin(p1)), 1.15);
+            const armsOpen = Math.sin(beat * Math.PI * 0.5) > 0;
+            return {
+              bodyY: squat * 34 - kickPower * 16,
+              bodyX: kickSide * kickPower * 8,
+              bodyRot: kickSide * kickPower * -7,
+              torsoScaleY: 1 - squat * 0.1 + kickPower * 0.05,
+              torsoScaleX: 1 + squat * 0.08 - kickPower * 0.03,
+              headRot: kickSide * 10,
+              headY: squat * 36 - kickPower * 16,
+              headX: kickSide * kickPower * 6,
+              hatRot: kickSide * 15 - squat * 8,
+              pomX: -kickSide * 12,
+              pomY: (kickPower - squat) * -10,
+              armL: armsOpen ? 116 + Math.sin(p2) * 16 : 64,
+              foreL: armsOpen ? 18 : -88,
+              armR: armsOpen ? -116 - Math.sin(p2) * 16 : -64,
+              foreR: armsOpen ? -18 : 88,
+              // High alternating kicks!
+              legL: kickSide > 0 ? 46 * kickPower + squat * 30 : squat * 32 - 8,
+              shinL: kickSide > 0 ? -8 : -squat * 54,
+              legR: kickSide < 0 ? -46 * kickPower - squat * 30 : -squat * 32 + 8,
+              shinR: kickSide < 0 ? 8 : squat * 54,
+              scarfRot: -kickSide * 34 + Math.sin(p2) * 14,
+            };
+          }
+
+          // 'twist': Goofy full-body noodle wiggle & double windscreen-wiper arms!
+          const wiggle = Math.sin(p2);
+          const sway = Math.sin(p1);
+          return {
+            bodyY: -absS1 * 12 + 4,
+            bodyX: sway * 24,
+            bodyRot: sway * 13 + wiggle * 5,
+            torsoScaleY: 1 + (0.5 - absS1) * 0.08,
+            torsoScaleX: 1 - (0.5 - absS1) * 0.06,
+            headRot: -sway * 18 + Math.cos(p2) * 8,
+            headY: -absS1 * 14 + 4,
+            headX: sway * 20,
+            hatRot: -sway * 22 + Math.sin(p2 - 0.6) * 10,
+            pomX: -sway * 14 + Math.cos(p2) * 6,
+            pomY: -absS1 * 11 + 6,
+            // Synchronized goofy wipers overhead
+            armL: 138 + sway * 34,
+            foreL: sway * 36,
+            armR: -138 + sway * 34,
+            foreR: sway * 36,
+            legL: -sway * 22 + wiggle * 10,
+            shinL: Math.abs(sway) * 28,
+            legR: -sway * 22 - wiggle * 10,
+            shinR: -Math.abs(sway) * 28,
+            scarfRot: -sway * 42 + Math.cos(p2) * 16,
+          };
+        }
+
+        function applyPose() {
+          // Body group
+          rigBody.setAttribute(
+            "transform",
+            "translate(" +
+              pose.bodyX.toFixed(1) +
+              ", " +
+              pose.bodyY.toFixed(1) +
+              ") rotate(" +
+              pose.bodyRot.toFixed(1) +
+              " 160 265)"
+          );
+
+          rigTorso.setAttribute(
+            "transform",
+            "translate(160, 260) scale(" +
+              pose.torsoScaleX.toFixed(3) +
+              ", " +
+              pose.torsoScaleY.toFixed(3) +
+              ")"
+          );
+
+          // Arms (pivoting at shoulder)
+          rigArmL.setAttribute(
+            "transform",
+            "translate(108, 162) rotate(" + pose.armL.toFixed(1) + ")"
+          );
+          rigForearmL.setAttribute(
+            "transform",
+            "translate(0, 46) rotate(" + pose.foreL.toFixed(1) + ")"
+          );
+          rigArmR.setAttribute(
+            "transform",
+            "translate(212, 162) rotate(" + pose.armR.toFixed(1) + ")"
+          );
+          rigForearmR.setAttribute(
+            "transform",
+            "translate(0, 46) rotate(" + pose.foreR.toFixed(1) + ")"
+          );
+
+          // Legs (pivoting at hips)
+          rigLegL.setAttribute(
+            "transform",
+            "translate(136, 266) rotate(" + pose.legL.toFixed(1) + ")"
+          );
+          rigShinL.setAttribute(
+            "transform",
+            "translate(0, 50) rotate(" + pose.shinL.toFixed(1) + ")"
+          );
+          rigLegR.setAttribute(
+            "transform",
+            "translate(184, 266) rotate(" + pose.legR.toFixed(1) + ")"
+          );
+          rigShinR.setAttribute(
+            "transform",
+            "translate(0, 50) rotate(" + pose.shinR.toFixed(1) + ")"
+          );
+
+          // Scarf tail
+          rigScarfTail.setAttribute(
+            "transform",
+            "translate(182, 152) rotate(" + pose.scarfRot.toFixed(1) + ")"
+          );
+
+          // Exact rotated neck attachment (neck sits 120 viewBox units above hip pivot 160,265)
+          const rad = (pose.bodyRot * Math.PI) / 180;
+          const neckOffsetX = Math.sin(rad) * 120;
+          const neckOffsetY = (1 - Math.cos(rad)) * 120;
+          const finalHeadX = pose.bodyX + neckOffsetX;
+          const finalHeadY = pose.bodyY + neckOffsetY;
+          // headRig is 110x110 viewBox units, so % translate = (vb / 110) * 100
+          const hxPct = (finalHeadX / 110) * 100;
+          const hyPct = (finalHeadY / 110) * 100;
+          headRig.style.transform =
+            "translate(" +
+            hxPct.toFixed(2) +
+            "%, " +
+            hyPct.toFixed(2) +
+            "%) rotate(" +
+            pose.headRot.toFixed(1) +
+            "deg)";
+
+          // Santa hat tilts & pom-pom lags
+          santaHat.style.transform = "rotate(" + pose.hatRot.toFixed(1) + "deg)";
+          hatPom.setAttribute(
+            "transform",
+            "translate(" +
+              (157 + pose.pomX).toFixed(1) +
+              ", " +
+              (65 + pose.pomY).toFixed(1) +
+              ")"
+          );
+
+          // Dynamic floor shadow scales with bounce height
+          const lift = Math.max(0, -pose.bodyY);
+          const shScale = Math.max(0.68, 1 - lift * 0.012);
+          const shShift = (pose.bodyX / 320) * 100;
+          groundShadow.style.transform =
+            "translate(calc(-50% + " +
+            shShift.toFixed(1) +
+            "%), 0) scaleX(" +
+            shScale.toFixed(3) +
+            ")";
+          groundShadow.style.opacity = Math.max(0.45, 0.9 - lift * 0.014).toFixed(2);
+        }
+
+        // Main animation loop
+        let lastTs = performance.now();
+
+        function tick(ts) {
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          const nowSec = ts / 1000;
+
+          const beat = getBeatPosition(dt);
+          const beatFrac = beat - Math.floor(beat);
+          const beatPulse = isPlaying ? Math.pow(Math.max(0, 1 - beatFrac * 2.2), 2) : 0;
+
+          // Trigger occasional festive fireworks & confetti bursts on musical phrases
+          if (isPlaying) {
+            const currentWholeBeat = Math.floor(beat);
+            if (currentWholeBeat !== lastVisualBeat) {
+              lastVisualBeat = currentWholeBeat;
+              if (currentWholeBeat > 0 && currentWholeBeat % 6 === 0) {
+                launchFirework(
+                  vw * (0.14 + Math.random() * 0.72),
+                  vh * (0.16 + Math.random() * 0.24)
+                );
+              }
+              if (currentWholeBeat > 0 && currentWholeBeat % 10 === 0 && !prefersReducedMotion) {
+                burstConfetti(vw * (0.2 + Math.random() * 0.6), vh * 0.24, 18);
+              }
+            }
+          }
+
+          // Background + FX render
+          drawSkyAndScenery(nowSec, beatPulse);
+          drawGarland(nowSec, beatPulse);
+          updateAndDrawParticles(dt, nowSec);
+
+          // Character skeletal animation with smooth lerp between styles
+          const target = computeTargetPose(nowSec, beat, isPlaying);
+          const smooth = 1 - Math.exp(-(isPlaying ? 16 : 8) * dt);
+          for (const key in target) {
+            pose[key] = lerp(pose[key], target[key], smooth);
+          }
+          applyPose();
+
+          requestAnimationFrame(tick);
+        }
+
+        // Initialize viewport & start loop
+        resizeCanvas();
+        seedSnow();
+        window.addEventListener("resize", function () {
+          resizeCanvas();
+          seedSnow();
+        });
+        window.addEventListener("orientationchange", function () {
+          setTimeout(function () {
+            resizeCanvas();
+            seedSnow();
+          }, 120);
+        });
+
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Новорічне привітання",
+  "description": "Персоналізована інтерактивна новорічна листівка з танцюючим персонажем, фото з URL та святковою музикою для iPhone та Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
